@@ -1,2 +1,2 @@
-# harimanokuni-siryou-mokuroku
-index.html　ホームページ
+# 播磨国資料目録 - ファイル一覧メモ
+- `index.html` : トップページ
