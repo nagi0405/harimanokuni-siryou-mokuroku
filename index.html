@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>資料保管庫</title>
+<title>播磨国資料保管庫</title>
+
 <style>
 :root {
   --bg: #EBF0ED;
@@ -19,7 +20,8 @@ body {
   min-height: 100vh;
   background: var(--bg);
   color: var(--fg);
-  font-family: "Yu Gothic", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+  font-family: "Yu Gothic", "Hiragino Kaku Gothic ProN",
+               Meiryo, sans-serif;
 }
 
 header {
@@ -137,7 +139,7 @@ main {
 .result-card {
   width: 100%;
   text-align: left;
-  border: 1px solid var(--fg);
+  border: 0;
   border-radius: 9px;
   background: var(--bg);
   color: var(--fg);
@@ -147,12 +149,7 @@ main {
 }
 
 .result-card:hover {
-  background: var(--fg);
-  color: var(--bg);
-}
-
-.result-card:hover .result-id {
-  color: var(--bg);
+  outline: 1px solid var(--fg);
 }
 
 .result-id {
@@ -168,7 +165,6 @@ main {
 }
 
 .document {
-  border: 1px solid var(--fg);
   background: var(--bg);
   color: var(--fg);
   border-radius: 10px;
@@ -236,15 +232,6 @@ main {
   display: none !important;
 }
 
-footer {
-  background: var(--fg);
-  color: var(--bg);
-  text-align: center;
-  padding: 13px;
-  font-size: 12px;
-  letter-spacing: .08em;
-}
-
 @media (max-width: 520px) {
   header {
     padding: 22px 16px;
@@ -269,15 +256,28 @@ footer {
 }
 </style>
 </head>
+
 <body>
 
 <header>
   <div class="topline">
-    <h1>資料保管庫</h1>
-    <button class="chat-button" id="chatToggle" type="button">▤ チャット</button>
+    <h1>播磨国資料保管庫</h1>
+
+    <button class="chat-button"
+            id="chatToggle"
+            type="button">
+      ▤ チャット
+    </button>
   </div>
+
   <form class="search-area" id="searchForm">
-    <input id="keyword" type="search" placeholder="キーワードを入力してください" autocomplete="off" aria-label="検索キーワード">
+    <input
+      id="keyword"
+      type="search"
+      placeholder="キーワードを入力してください"
+      autocomplete="off"
+      aria-label="検索キーワード">
+
     <button type="submit">検索</button>
   </form>
 </header>
@@ -290,34 +290,42 @@ footer {
   </section>
 </main>
 
-<section class="chat-panel hidden" id="chatPanel">
+<section class="chat-panel hidden"
+         id="chatPanel">
+
   <div class="chat-head">
     <strong>チャット</strong>
     <button id="chatClose" type="button">×</button>
   </div>
-  <div class="chat-content">
-    ここに対話欄が入ります。
-  </div>
-</section>
 
-<footer>
-  資料保管庫
-</footer>
+  <div class="chat-content">
+    この欄はチャット画面の表示見本です。
+    実際の会話機能を使うには、
+    別途チャットサービスとの接続が必要です。
+  </div>
+
+</section>
 
 <script>
 const records = [
+
   {
     id: "資料001",
     title: "資料名の見本",
     keywords: ["見本", "資料001"],
-    body: `ここに資料本文を入力してください。`
+    body: `ここに資料本文を入力してください。
+
+この文章は表示見本です。
+実際のARG用資料に差し替えてください。`
   },
+
   {
     id: "資料002",
     title: "別の資料名の見本",
     keywords: ["記録", "資料002"],
     body: `ここに別の資料本文を入力してください。`
   }
+
 ];
 
 const form = document.getElementById("searchForm");
@@ -325,6 +333,7 @@ const input = document.getElementById("keyword");
 const main = document.getElementById("mainContent");
 
 function showMessage(title, message) {
+
   main.innerHTML = `
     <section class="empty-state">
       <div class="magnifier">⌕</div>
@@ -335,6 +344,7 @@ function showMessage(title, message) {
 }
 
 function escapeHtml(value) {
+
   return String(value).replace(/[&<>"']/g, char => ({
     "&": "&amp;",
     "<": "&lt;",
@@ -342,48 +352,73 @@ function escapeHtml(value) {
     '"': "&quot;",
     "'": "&#39;"
   })[char]);
+
 }
 
 function showResults(matches) {
+
   main.innerHTML = "";
+
   const section = document.createElement("section");
   section.className = "results";
+
   const heading = document.createElement("h2");
   heading.className = "results-heading";
   heading.textContent = "検索結果";
+
   section.appendChild(heading);
 
   matches.forEach(record => {
+
     const button = document.createElement("button");
+
     button.type = "button";
     button.className = "result-card";
+
     button.innerHTML = `
       <span class="result-id"></span>
       <span class="result-title"></span>
     `;
+
     button.querySelector(".result-id").textContent = record.id;
-    button.querySelector(".result-title").textContent = record.title;
+
+    button.querySelector(".result-title").textContent =
+      record.title;
+
     button.addEventListener("click", () => {
       showDocument(record);
     });
+
     section.appendChild(button);
+
   });
 
   main.appendChild(section);
+
 }
 
 function showDocument(record) {
+
   main.innerHTML = "";
+
   const article = document.createElement("article");
   article.className = "document";
 
   const back = document.createElement("button");
+
   back.className = "back-button";
   back.textContent = "← 検索結果に戻る";
+
   back.addEventListener("click", () => {
+
     const term = input.value.trim();
-    const matches = records.filter(r => r.keywords.includes(term));
+
+    const matches = records.filter(record =>
+      record.keywords.includes(term)
+    );
+
     showResults(matches);
+
   });
 
   const id = document.createElement("div");
@@ -398,41 +433,74 @@ function showDocument(record) {
   body.textContent = record.body;
 
   article.append(back, id, title, body);
+
   main.appendChild(article);
+
 }
 
 form.addEventListener("submit", event => {
+
   event.preventDefault();
+
   const term = input.value.trim();
 
   if (!term) {
-    showMessage("資料を検索", "検索キーワードを入力してください。");
+
+    showMessage(
+      "資料を検索",
+      "検索キーワードを入力してください。"
+    );
+
     return;
+
   }
 
-  const matches = records.filter(r => r.keywords.includes(term));
+  const matches = records.filter(record =>
+    record.keywords.includes(term)
+  );
+
   if (matches.length > 0) {
+
     showResults(matches);
+
   } else {
-    showMessage("該当する資料はありません", "別のキーワードを入力してください。");
+
+    showMessage(
+      "該当する資料はありません",
+      "別のキーワードを入力してください。"
+    );
+
   }
+
 });
 
 const chatToggle = document.getElementById("chatToggle");
 const chatPanel = document.getElementById("chatPanel");
 
 function setChatOpen(open) {
+
   chatPanel.classList.toggle("hidden", !open);
-  chatToggle.setAttribute("aria-expanded", String(open));
+
+  chatToggle.setAttribute(
+    "aria-expanded",
+    String(open)
+  );
+
 }
 
 chatToggle.addEventListener("click", () => {
+
   setChatOpen(chatPanel.classList.contains("hidden"));
+
 });
 
-document.getElementById("chatClose").addEventListener("click", () => {
-  setChatOpen(false);
-});
+document.getElementById("chatClose")
+  .addEventListener("click", () => {
+
+    setChatOpen(false);
+
+  });
+
 </script>
 </body>
 </html>
