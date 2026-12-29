@@ -47,6 +47,7 @@ h1 {
 }
 
 .chat-button {
+  position: relative;
   border: 0;
   border-radius: 9px;
   padding: 11px 14px;
@@ -54,6 +55,17 @@ h1 {
   background: var(--bg);
   cursor: pointer;
   font: inherit;
+}
+
+.chat-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--fg);
+  border: 2px solid var(--bg);
 }
 
 .search-area {
@@ -362,6 +374,7 @@ main {
             type="button"
             aria-label="チャットを開く">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+      <span class="chat-dot hidden" id="chatDot"></span>
     </button>
   </div>
 
@@ -405,71 +418,71 @@ main {
     <button type="submit">送信</button>
   </form>
 
-  <div class="chat-count" id="chatCount">確認済み：0 / 9</div>
+  <div class="chat-count" id="chatCount">確認済み：0 / 10</div>
 
 </section>
 
 <script>
 const records = [
   {
-    id: "資料001",
+    id: "資料01",
     order: 1,
     title: "姫路の伝統工芸と産業",
-    keywords: ["工芸", "革細工", "火箸", "資料001"]
+    keywords: ["工芸", "革細工", "火箸", "資料01"]
   },
   {
-    id: "資料002",
+    id: "資料02",
     order: 2,
     title: "昔の呼び名と地名の移り変わり",
-    keywords: ["地名", "播磨", "資料002"]
+    keywords: ["地名", "播磨", "資料02"]
   },
   {
-    id: "資料003",
+    id: "資料03",
     order: 3,
     title: "神社について",
-    keywords: ["神社", "総社", "広峯", "資料003"]
+    keywords: ["神社", "総社", "広峯", "資料03"]
   },
   {
-    id: "資料004",
+    id: "資料04",
     order: 4,
     title: "祭り・行事",
-    keywords: ["祭り", "行事", "資料004"]
+    keywords: ["祭り", "行事", "資料04"]
   },
   {
-    id: "資料005",
+    id: "資料05",
     order: 5,
     title: "姫路城の歴史",
-    keywords: ["城", "歴史", "資料005"]
+    keywords: ["城", "歴史", "資料05"]
   },
   {
-    id: "資料006",
+    id: "資料06",
     order: 6,
     title: "長壁姫",
-    keywords: ["長壁姫", "天守", "資料006"]
+    keywords: ["長壁姫", "天守", "資料06"]
   },
   {
-    id: "資料007",
+    id: "資料07",
     order: 7,
     title: "戦国武将と城主の歴史",
-    keywords: ["城主", "武将", "資料007"]
+    keywords: ["城主", "武将", "資料07"]
   },
   {
-    id: "資料008",
+    id: "資料08",
     order: 8,
     title: "蘆屋道満",
-    keywords: ["蘆屋道満", "陰陽", "資料008"]
+    keywords: ["蘆屋道満", "陰陽", "資料08"]
   },
   {
-    id: "資料009",
+    id: "資料09",
     order: 9,
     title: "伝承",
-    keywords: ["伝承", "妖怪", "資料009"]
+    keywords: ["伝承", "妖怪", "資料09"]
   },
   {
-    id: "資料010",
+    id: "資料10",
     order: 10,
     title: "播州皿屋敷",
-    keywords: ["お菊", "お菊さん", "菊", "資料010"]
+    keywords: ["お菊", "お菊さん", "菊", "資料10"]
   }
 ];
 
@@ -494,6 +507,7 @@ const form = document.getElementById("searchForm");
 const input = document.getElementById("keyword");
 const main = document.getElementById("mainContent");
 const chatToggle = document.getElementById("chatToggle");
+const chatDot = document.getElementById("chatDot");
 const chatPanel = document.getElementById("chatPanel");
 const chatLog = document.getElementById("chatLog");
 const chatForm = document.getElementById("chatForm");
@@ -507,6 +521,7 @@ function loadState() {
       return {
         visitedOrders: [],
         ending: null,
+        unread: false,
         messages: [
           {
             sender: "npc",
@@ -519,6 +534,7 @@ function loadState() {
     return {
       visitedOrders: Array.isArray(parsed.visitedOrders) ? parsed.visitedOrders : [],
       ending: parsed.ending || null,
+      unread: Boolean(parsed.unread),
       messages: Array.isArray(parsed.messages) && parsed.messages.length > 0
         ? parsed.messages
         : [
@@ -532,6 +548,7 @@ function loadState() {
     return {
       visitedOrders: [],
       ending: null,
+      unread: false,
       messages: [
         {
           sender: "npc",
@@ -551,8 +568,15 @@ function saveState() {
   }
 }
 
+function syncDot() {
+  chatDot.classList.toggle("hidden", !state.unread);
+}
+
 function appendMessage(sender, text) {
   state.messages.push({ sender, text });
+  if (sender === "npc" && chatPanel.classList.contains("hidden")) {
+    state.unread = true;
+  }
   saveState();
   renderChat();
 }
@@ -568,9 +592,10 @@ function renderChat() {
   chatLog.scrollTop = chatLog.scrollHeight;
 
   const uniqueCount = new Set(
-    state.visitedOrders.filter(n => n >= 1 && n <= 9)
+    state.visitedOrders.filter(n => n >= 1 && n <= 10)
   ).size;
-  chatCount.textContent = `確認済み：${uniqueCount} / 9`;
+  chatCount.textContent = `確認済み：${uniqueCount} / 10`;
+  syncDot();
 }
 
 function hasAllNineVisited() {
@@ -676,8 +701,8 @@ function triggerHappyEnd() {
 
   if (!alreadyHappy) {
     appendMessage("npc", happyEndLine);
-    setChatOpen(true);
   }
+  setChatOpen(true);
 
   if (tenthRecord) {
     showDocument(tenthRecord, { skipAutoReaction: true });
@@ -783,8 +808,10 @@ chatForm.addEventListener("submit", event => {
       state.ending = "bad";
       saveState();
       appendMessage("npc", badEndLine);
+      setChatOpen(true);
     } else {
       appendMessage("npc", "まだ全部は確認できていないようですよ。");
+      setChatOpen(true);
     }
     return;
   }
@@ -795,6 +822,11 @@ chatForm.addEventListener("submit", event => {
 function setChatOpen(open) {
   chatPanel.classList.toggle("hidden", !open);
   chatToggle.setAttribute("aria-expanded", String(open));
+  if (open) {
+    state.unread = false;
+    saveState();
+    syncDot();
+  }
 }
 
 chatToggle.addEventListener("click", () => {
