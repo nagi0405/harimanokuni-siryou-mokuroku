@@ -59,10 +59,10 @@ h1 {
 
 .chat-dot {
   position: absolute;
-  top: -3px;
-  right: -3px;
-  width: 10px;
-  height: 10px;
+  top: -5px;
+  right: -5px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: var(--fg);
   border: 2px solid var(--bg);
@@ -373,6 +373,17 @@ main {
   display: none !important;
 }
 
+body.locked {
+  user-select: none;
+}
+
+body.locked header,
+body.locked main,
+body.locked .chat-head button,
+body.locked .chat-form {
+  pointer-events: none;
+}
+
 @media (max-width: 520px) {
   header {
     padding: 22px 16px;
@@ -463,55 +474,55 @@ const records = [
     id: "資料01",
     order: 1,
     title: "姫路の伝統工芸と産業",
-    keywords: ["工芸", "革細工", "火箸", "資料01"]
+    keywords: ["資料01"]
   },
   {
     id: "資料02",
     order: 2,
     title: "昔の呼び名と地名の移り変わり",
-    keywords: ["地名", "播磨", "資料02"]
+    keywords: ["資料02"]
   },
   {
     id: "資料03",
     order: 3,
     title: "神社について",
-    keywords: ["神社", "総社", "広峯", "資料03"]
+    keywords: ["資料03"]
   },
   {
     id: "資料04",
     order: 4,
     title: "祭り・行事",
-    keywords: ["祭り", "行事", "資料04"]
+    keywords: ["資料04"]
   },
   {
     id: "資料05",
     order: 5,
     title: "姫路城の歴史",
-    keywords: ["城", "歴史", "資料05"]
+    keywords: ["資料05"]
   },
   {
     id: "資料06",
     order: 6,
     title: "長壁姫",
-    keywords: ["長壁姫", "天守", "資料06"]
+    keywords: ["資料06"]
   },
   {
     id: "資料07",
     order: 7,
     title: "戦国武将と城主の歴史",
-    keywords: ["城主", "武将", "資料07"]
+    keywords: ["資料07"]
   },
   {
     id: "資料08",
     order: 8,
     title: "蘆屋道満",
-    keywords: ["蘆屋道満", "陰陽", "資料08"]
+    keywords: ["資料08"]
   },
   {
     id: "資料09",
     order: 9,
     title: "伝承",
-    keywords: ["伝承", "妖怪", "資料09"]
+    keywords: ["資料09"]
   },
   {
     id: "資料10",
@@ -548,6 +559,7 @@ const chatLog = document.getElementById("chatLog");
 const chatForm = document.getElementById("chatForm");
 const chatInput = document.getElementById("chatInput");
 const chatCount = document.getElementById("chatCount");
+const chatClose = document.getElementById("chatClose");
 
 let isTyping = false;
 let typingTimer = null;
@@ -560,7 +572,8 @@ function loadState() {
       return {
         visitedOrders: [],
         ending: null,
-        unread: false,
+        locked: false,
+        unread: true,
         messages: [
           {
             sender: "npc",
@@ -573,7 +586,8 @@ function loadState() {
     return {
       visitedOrders: Array.isArray(parsed.visitedOrders) ? parsed.visitedOrders : [],
       ending: parsed.ending || null,
-      unread: Boolean(parsed.unread),
+      locked: Boolean(parsed.locked),
+      unread: typeof parsed.unread === "boolean" ? parsed.unread : true,
       messages: Array.isArray(parsed.messages) && parsed.messages.length > 0
         ? parsed.messages
         : [
@@ -587,7 +601,8 @@ function loadState() {
     return {
       visitedOrders: [],
       ending: null,
-      unread: false,
+      locked: false,
+      unread: true,
       messages: [
         {
           sender: "npc",
@@ -604,6 +619,22 @@ function saveState() {
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (e) {
+  }
+}
+
+function applyLock() {
+  document.body.classList.toggle("locked", state.locked);
+  input.disabled = state.locked;
+  chatInput.disabled = state.locked;
+  chatClose.disabled = state.locked;
+  chatToggle.disabled = state.locked;
+  const searchBtn = form.querySelector("button");
+  if (searchBtn) {
+    searchBtn.disabled = state.locked;
+  }
+  const chatBtn = chatForm.querySelector("button");
+  if (chatBtn) {
+    chatBtn.disabled = state.locked;
   }
 }
 
@@ -718,6 +749,9 @@ function renderVisitedBar() {
       chip.className = "visited-chip";
       chip.textContent = record.id;
       chip.addEventListener("click", () => {
+        if (state.locked) {
+          return;
+        }
         showDocument(record);
       });
       bar.appendChild(chip);
@@ -747,6 +781,9 @@ function showResults(matches) {
     button.querySelector(".result-id").textContent = record.id;
     button.querySelector(".result-title").textContent = record.title;
     button.addEventListener("click", () => {
+      if (state.locked) {
+        return;
+      }
       showDocument(record);
     });
     section.appendChild(button);
@@ -799,6 +836,9 @@ function showDocument(record, options = {}) {
   back.className = "back-button";
   back.textContent = "← 検索結果に戻る";
   back.addEventListener("click", () => {
+    if (state.locked) {
+      return;
+    }
     const term = input.value.trim();
     const matches = records.filter(r => r.keywords.includes(term));
     if (matches.length > 0) {
@@ -842,6 +882,9 @@ function showDocument(record, options = {}) {
 
 form.addEventListener("submit", event => {
   event.preventDefault();
+  if (state.locked) {
+    return;
+  }
   const term = input.value.trim();
 
   if (!term) {
@@ -870,6 +913,9 @@ form.addEventListener("submit", event => {
 
 chatForm.addEventListener("submit", event => {
   event.preventDefault();
+  if (state.locked) {
+    return;
+  }
   const text = chatInput.value.trim();
   if (!text) {
     return;
@@ -887,7 +933,9 @@ chatForm.addEventListener("submit", event => {
     setChatOpen(true);
     if (hasAllNineVisited()) {
       state.ending = "bad";
+      state.locked = true;
       saveState();
+      applyLock();
       npcReply(badEndLine, () => {
         scheduleEndingRedirect("bad-end.html");
       });
@@ -901,6 +949,9 @@ chatForm.addEventListener("submit", event => {
 });
 
 function setChatOpen(open) {
+  if (state.locked && !open) {
+    return;
+  }
   chatPanel.classList.toggle("hidden", !open);
   chatToggle.setAttribute("aria-expanded", String(open));
   if (open) {
@@ -911,15 +962,22 @@ function setChatOpen(open) {
 }
 
 chatToggle.addEventListener("click", () => {
+  if (state.locked) {
+    return;
+  }
   setChatOpen(chatPanel.classList.contains("hidden"));
 });
 
-document.getElementById("chatClose").addEventListener("click", () => {
+chatClose.addEventListener("click", () => {
+  if (state.locked) {
+    return;
+  }
   setChatOpen(false);
 });
 
 renderChat();
 renderVisitedBar();
+applyLock();
 </script>
 </body>
 </html>
