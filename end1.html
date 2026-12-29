@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>終幕一</title>
+
+<style>
+:root {
+  --bg: #EBF0ED;
+  --fg: #82949A;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Yu Gothic", "Hiragino Kaku Gothic ProN",
+               Meiryo, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px;
+}
+
+.panel {
+  width: min(560px, 100%);
+  border: 1px solid var(--fg);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.head {
+  background: var(--fg);
+  color: var(--bg);
+  padding: 14px 20px;
+  font-size: 14px;
+  letter-spacing: .12em;
+}
+
+.body {
+  padding: clamp(28px, 6vw, 48px) clamp(20px, 5vw, 36px);
+  text-align: center;
+}
+
+h1 {
+  margin: 0 0 18px;
+  font-size: clamp(24px, 4.5vw, 32px);
+  font-weight: 600;
+  letter-spacing: .14em;
+}
+
+p {
+  margin: 0 0 28px;
+  font-size: 15px;
+  line-height: 1.9;
+}
+
+button {
+  border: 0;
+  border-radius: 9px;
+  padding: 12px 24px;
+  background: var(--fg);
+  color: var(--bg);
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  letter-spacing: .08em;
+}
+
+button:hover {
+  opacity: .9;
+}
+</style>
+</head>
+
+<body>
+
+<main class="panel">
+  <div class="head">播磨国資料保管庫</div>
+  <div class="body">
+    <h1>終幕一</h1>
+    <p>10枚あるはずなのに、あと1枚足りないまま記録は閉ざされました。</p>
+    <button id="retryButton" type="button">もう一度</button>
+  </div>
+</main>
+
+<script>
+const STORAGE_KEY = "harima_archive_state_v1";
+
+document.getElementById("retryButton").addEventListener("click", () => {
+  try {
+    sessionStorage.removeItem(STORAGE_KEY);
+  } catch (e) {
+  }
+  window.location.href = "index.html";
+});
+</script>
+</body>
+</html>
