@@ -544,8 +544,8 @@ const recordLines = {
   9: "9枚目。私からは10枚目が見つからないんです。もし見つからなかったら『足りない』と言ってください"
 };
 
-const badEndLine = "……ええ、そうなんです。あの時と一緒。10枚あるはずなのにあと1枚足りない。あなたは優しい人ですね。私と最後の10枚目、一緒に探しましょう？ 暗い、暗い、月明かりが届かぬ場所で";
-const happyEndLine = "なぜその名前を知っている？ 見つけられなければ良かったものの……。まあ、あなたの代わりなんてたくさんいますからね。あなたは見逃してあげます。2度とくるな";
+const end1Line = "……ええ、そうなんです。あの時と一緒。10枚あるはずなのにあと1枚足りない。あなたは優しい人ですね。私と最後の10枚目、一緒に探しましょう？ 暗い、暗い、月明かりが届かぬ場所で";
+const end2Line = "なぜその名前を知っている？ 見つけられなければ良かったものの……。まあ、あなたの代わりなんてたくさんいますからね。あなたは見逃してあげます。2度とくるな";
 
 const STORAGE_KEY = "harima_archive_state_v1";
 
@@ -669,6 +669,12 @@ function npcReply(text, afterDone) {
   }, waitMs);
 }
 
+function getVisitedCount(maxOrder) {
+  return new Set(
+    state.visitedOrders.filter(n => n >= 1 && n <= maxOrder)
+  ).size;
+}
+
 function renderChat() {
   chatLog.innerHTML = "";
   state.messages.forEach(msg => {
@@ -688,9 +694,7 @@ function renderChat() {
 
   chatLog.scrollTop = chatLog.scrollHeight;
 
-  const uniqueCount = new Set(
-    state.visitedOrders.filter(n => n >= 1 && n <= 10)
-  ).size;
+  const uniqueCount = getVisitedCount(10);
   chatCount.textContent = `確認済み：${uniqueCount} / 10`;
   syncDot();
 }
@@ -785,7 +789,7 @@ function showResults(matches) {
         return;
       }
       if (record.order === 10) {
-        triggerHappyEnd();
+        triggerEnd2();
         return;
       }
       showDocument(record);
@@ -806,30 +810,31 @@ function scheduleEndingRedirect(url) {
   }, 4200);
 }
 
-function triggerHappyEnd() {
+function triggerEnd2() {
   if (!state.visitedOrders.includes(10)) {
     state.visitedOrders.push(10);
   }
-  const alreadyHappy = state.ending === "happy";
-  state.ending = "happy";
+  const alreadyEnd2 = state.ending === "end2";
+  state.ending = "end2";
   state.locked = true;
   saveState();
+  renderChat();
   applyLock();
 
   setChatOpen(true);
 
-  if (!alreadyHappy) {
-    npcReply(happyEndLine, () => {
-      scheduleEndingRedirect("happy-end.html");
+  if (!alreadyEnd2) {
+    npcReply(end2Line, () => {
+      scheduleEndingRedirect("end-2.html");
     });
   } else {
-    scheduleEndingRedirect("happy-end.html");
+    scheduleEndingRedirect("end-2.html");
   }
 }
 
 function showDocument(record, options = {}) {
   if (record.order === 10) {
-    triggerHappyEnd();
+    triggerEnd2();
     return;
   }
 
@@ -874,7 +879,8 @@ function showDocument(record, options = {}) {
     state.visitedOrders.push(record.order);
     saveState();
     renderChat();
-    const line = recordLines[record.order];
+    const countStep = getVisitedCount(9);
+    const line = recordLines[countStep];
     if (line) {
       npcReply(line);
     }
@@ -898,7 +904,7 @@ form.addEventListener("submit", event => {
     if (tenthRecord) {
       showResults([tenthRecord]);
     }
-    triggerHappyEnd();
+    triggerEnd2();
     return;
   }
 
@@ -934,19 +940,19 @@ chatForm.addEventListener("submit", event => {
     if (tenthRecord) {
       showResults([tenthRecord]);
     }
-    triggerHappyEnd();
+    triggerEnd2();
     return;
   }
 
   if (text.includes("足りない")) {
     setChatOpen(true);
     if (hasAllNineVisited()) {
-      state.ending = "bad";
+      state.ending = "end1";
       state.locked = true;
       saveState();
       applyLock();
-      npcReply(badEndLine, () => {
-        scheduleEndingRedirect("bad-end.html");
+      npcReply(end1Line, () => {
+        scheduleEndingRedirect("end1.html");
       });
     } else {
       npcReply("まだ全部は確認できていないようですよ。");
