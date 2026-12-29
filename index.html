@@ -98,6 +98,35 @@ main {
   padding: 48px 24px 64px;
 }
 
+.visited-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  font-size: 13px;
+}
+
+.visited-label {
+  opacity: .85;
+}
+
+.visited-chip {
+  border: 1px solid var(--fg);
+  border-radius: 999px;
+  padding: 5px 12px;
+  background: var(--bg);
+  color: var(--fg);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+
+.visited-chip:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+
 .empty-state {
   min-height: 290px;
   display: flex;
@@ -186,17 +215,14 @@ main {
   font-size: 23px;
 }
 
-.document-body {
-  white-space: pre-wrap;
-  line-height: 1.9;
-  font-size: 15px;
-}
-
 .chat-panel {
   position: fixed;
   right: 22px;
   top: 82px;
-  width: min(340px, calc(100vw - 32px));
+  width: min(360px, calc(100vw - 32px));
+  max-height: min(540px, calc(100vh - 104px));
+  display: flex;
+  flex-direction: column;
   background: var(--bg);
   border: 1px solid var(--fg);
   border-radius: 12px;
@@ -221,11 +247,79 @@ main {
   font-size: 20px;
 }
 
-.chat-content {
-  padding: 18px;
+.chat-log {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   font-size: 13px;
   line-height: 1.7;
   color: var(--fg);
+}
+
+.chat-message {
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--fg);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.chat-message.user {
+  align-self: flex-end;
+  background: var(--fg);
+  color: var(--bg);
+  max-width: 85%;
+}
+
+.chat-message.npc {
+  align-self: flex-start;
+  background: var(--bg);
+  color: var(--fg);
+  max-width: 92%;
+}
+
+.chat-form {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--fg);
+  background: var(--bg);
+}
+
+.chat-form input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--fg);
+  border-radius: 8px;
+  padding: 9px 11px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.chat-form button {
+  border: 0;
+  border-radius: 8px;
+  padding: 0 14px;
+  background: var(--fg);
+  color: var(--bg);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+
+.chat-count {
+  padding: 9px 15px;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 12px;
+  text-align: right;
+  letter-spacing: .04em;
 }
 
 .hidden {
@@ -265,7 +359,8 @@ main {
 
     <button class="chat-button"
             id="chatToggle"
-            type="button">
+            type="button"
+            aria-label="チャットを開く">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
     </button>
   </div>
@@ -298,42 +393,196 @@ main {
     <button id="chatClose" type="button">×</button>
   </div>
 
-  <div class="chat-content">
-    この欄はチャット画面の表示見本です。
-    実際の会話機能を使うには、
-    別途チャットサービスとの接続が必要です。
-  </div>
+  <div class="chat-log" id="chatLog"></div>
+
+  <form class="chat-form" id="chatForm">
+    <input
+      id="chatInput"
+      type="text"
+      placeholder="返信を入力してください"
+      autocomplete="off"
+      aria-label="チャット入力">
+    <button type="submit">送信</button>
+  </form>
+
+  <div class="chat-count" id="chatCount">確認済み：0 / 9</div>
 
 </section>
 
 <script>
 const records = [
-
   {
     id: "資料001",
-    title: "資料名の見本",
-    keywords: ["見本", "資料001"],
-    body: `ここに資料本文を入力してください。
-
-この文章は表示見本です。
-実際のARG用資料に差し替えてください。`
+    order: 1,
+    title: "姫路の伝統工芸と産業",
+    keywords: ["工芸", "革細工", "火箸", "資料001"]
   },
-
   {
     id: "資料002",
-    title: "別の資料名の見本",
-    keywords: ["記録", "資料002"],
-    body: `ここに別の資料本文を入力してください。`
+    order: 2,
+    title: "昔の呼び名と地名の移り変わり",
+    keywords: ["地名", "播磨", "資料002"]
+  },
+  {
+    id: "資料003",
+    order: 3,
+    title: "神社について",
+    keywords: ["神社", "総社", "広峯", "資料003"]
+  },
+  {
+    id: "資料004",
+    order: 4,
+    title: "祭り・行事",
+    keywords: ["祭り", "行事", "資料004"]
+  },
+  {
+    id: "資料005",
+    order: 5,
+    title: "姫路城の歴史",
+    keywords: ["城", "歴史", "資料005"]
+  },
+  {
+    id: "資料006",
+    order: 6,
+    title: "長壁姫",
+    keywords: ["長壁姫", "天守", "資料006"]
+  },
+  {
+    id: "資料007",
+    order: 7,
+    title: "戦国武将と城主の歴史",
+    keywords: ["城主", "武将", "資料007"]
+  },
+  {
+    id: "資料008",
+    order: 8,
+    title: "蘆屋道満",
+    keywords: ["蘆屋道満", "陰陽", "資料008"]
+  },
+  {
+    id: "資料009",
+    order: 9,
+    title: "伝承",
+    keywords: ["伝承", "妖怪", "資料009"]
+  },
+  {
+    id: "資料010",
+    order: 10,
+    title: "播州皿屋敷",
+    keywords: ["お菊", "お菊さん", "菊", "資料010"]
   }
-
 ];
+
+const recordLines = {
+  1: "ありがとうございます。資料1枚目ですね",
+  2: "2枚目も無事確認できましたね",
+  3: "これで3枚目。確認できてるのは、こちらからしっかり分かっていますよ",
+  4: "4枚目。いい調子です",
+  5: "半分の5枚目ですね。このまま調べましょう！",
+  6: "6枚目。あなたは幽霊や妖怪に興味ありますか？",
+  7: "7枚目。これらの資料は私がいたところについて調べてるんです",
+  8: "8枚目。あと1枚ですね。……いえ、2枚でしたね",
+  9: "9枚目。私からは10枚目が見つからないんです。もし見つからなかったら『足りない』と言ってください"
+};
+
+const badEndLine = "……ええ、そうなんです。あの時と一緒。10枚あるはずなのにあと1枚足りない。あなたは優しい人ですね。私と最後の10枚目、一緒に探しましょう？ 暗い、暗い、月明かりが届かぬ場所で";
+const happyEndLine = "なぜその名前を知っている？ 見つけられなければ良かったものの……。まあ、あなたの代わりなんてたくさんいますからね。あなたは見逃してあげます。2度とくるな";
+
+const STORAGE_KEY = "harima_archive_state_v1";
 
 const form = document.getElementById("searchForm");
 const input = document.getElementById("keyword");
 const main = document.getElementById("mainContent");
+const chatToggle = document.getElementById("chatToggle");
+const chatPanel = document.getElementById("chatPanel");
+const chatLog = document.getElementById("chatLog");
+const chatForm = document.getElementById("chatForm");
+const chatInput = document.getElementById("chatInput");
+const chatCount = document.getElementById("chatCount");
+
+function loadState() {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      return {
+        visitedOrders: [],
+        ending: null,
+        messages: [
+          {
+            sender: "npc",
+            text: "私のお願いを見て来てくださった方ですよね。ありがとうございます。お願いに書いてあった通り、資料が確認できなくて……。全部で10件あるはずなんです。"
+          }
+        ]
+      };
+    }
+    const parsed = JSON.parse(raw);
+    return {
+      visitedOrders: Array.isArray(parsed.visitedOrders) ? parsed.visitedOrders : [],
+      ending: parsed.ending || null,
+      messages: Array.isArray(parsed.messages) && parsed.messages.length > 0
+        ? parsed.messages
+        : [
+            {
+              sender: "npc",
+              text: "私のお願いを見て来てくださった方ですよね。ありがとうございます。お願いに書いてあった通り、資料が確認できなくて……。全部で10件あるはずなんです。"
+            }
+          ]
+    };
+  } catch (e) {
+    return {
+      visitedOrders: [],
+      ending: null,
+      messages: [
+        {
+          sender: "npc",
+          text: "私のお願いを見て来てくださった方ですよね。ありがとうございます。お願いに書いてあった通り、資料が確認できなくて……。全部で10件あるはずなんです。"
+        }
+      ]
+    };
+  }
+}
+
+let state = loadState();
+
+function saveState() {
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+  }
+}
+
+function appendMessage(sender, text) {
+  state.messages.push({ sender, text });
+  saveState();
+  renderChat();
+}
+
+function renderChat() {
+  chatLog.innerHTML = "";
+  state.messages.forEach(msg => {
+    const div = document.createElement("div");
+    div.className = `chat-message ${msg.sender}`;
+    div.textContent = msg.text;
+    chatLog.appendChild(div);
+  });
+  chatLog.scrollTop = chatLog.scrollHeight;
+
+  const uniqueCount = new Set(
+    state.visitedOrders.filter(n => n >= 1 && n <= 9)
+  ).size;
+  chatCount.textContent = `確認済み：${uniqueCount} / 9`;
+}
+
+function hasAllNineVisited() {
+  for (let i = 1; i <= 9; i++) {
+    if (!state.visitedOrders.includes(i)) {
+      return false;
+    }
+  }
+  return true;
+}
 
 function showMessage(title, message) {
-
   main.innerHTML = `
     <section class="empty-state">
       <div class="magnifier">⌕</div>
@@ -341,10 +590,10 @@ function showMessage(title, message) {
       <p>${escapeHtml(message)}</p>
     </section>
   `;
+  renderVisitedBar();
 }
 
 function escapeHtml(value) {
-
   return String(value).replace(/[&<>"']/g, char => ({
     "&": "&amp;",
     "<": "&lt;",
@@ -352,73 +601,106 @@ function escapeHtml(value) {
     '"': "&quot;",
     "'": "&#39;"
   })[char]);
+}
 
+function renderVisitedBar() {
+  const visibleRecords = records.filter(r =>
+    state.visitedOrders.includes(r.order)
+  );
+  if (visibleRecords.length === 0) {
+    return;
+  }
+
+  const bar = document.createElement("div");
+  bar.className = "visited-bar";
+
+  const label = document.createElement("span");
+  label.className = "visited-label";
+  label.textContent = "確認した資料：";
+  bar.appendChild(label);
+
+  visibleRecords
+    .sort((a, b) => a.order - b.order)
+    .forEach(record => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "visited-chip";
+      chip.textContent = record.id;
+      chip.addEventListener("click", () => {
+        showDocument(record);
+      });
+      bar.appendChild(chip);
+    });
+
+  main.prepend(bar);
 }
 
 function showResults(matches) {
-
   main.innerHTML = "";
-
   const section = document.createElement("section");
   section.className = "results";
 
   const heading = document.createElement("h2");
   heading.className = "results-heading";
   heading.textContent = "検索結果";
-
   section.appendChild(heading);
 
   matches.forEach(record => {
-
     const button = document.createElement("button");
-
     button.type = "button";
     button.className = "result-card";
-
     button.innerHTML = `
       <span class="result-id"></span>
       <span class="result-title"></span>
     `;
-
     button.querySelector(".result-id").textContent = record.id;
-
-    button.querySelector(".result-title").textContent =
-      record.title;
-
+    button.querySelector(".result-title").textContent = record.title;
     button.addEventListener("click", () => {
       showDocument(record);
     });
-
     section.appendChild(button);
-
   });
 
   main.appendChild(section);
-
+  renderVisitedBar();
 }
 
-function showDocument(record) {
+function triggerHappyEnd() {
+  const tenthRecord = records.find(r => r.order === 10);
+  if (!state.visitedOrders.includes(10)) {
+    state.visitedOrders.push(10);
+  }
+  const alreadyHappy = state.ending === "happy";
+  state.ending = "happy";
+  saveState();
 
+  if (!alreadyHappy) {
+    appendMessage("npc", happyEndLine);
+    setChatOpen(true);
+  }
+
+  if (tenthRecord) {
+    showDocument(tenthRecord, { skipAutoReaction: true });
+  }
+}
+
+function showDocument(record, options = {}) {
   main.innerHTML = "";
 
   const article = document.createElement("article");
   article.className = "document";
 
   const back = document.createElement("button");
-
   back.className = "back-button";
   back.textContent = "← 検索結果に戻る";
-
   back.addEventListener("click", () => {
-
     const term = input.value.trim();
-
-    const matches = records.filter(record =>
-      record.keywords.includes(term)
-    );
-
-    showResults(matches);
-
+    const matches = records.filter(r => r.keywords.includes(term));
+    if (matches.length > 0) {
+      showResults(matches);
+    } else {
+      showMessage("資料を検索", "検索キーワードを入力してください。");
+    }
   });
 
   const id = document.createElement("div");
@@ -428,31 +710,43 @@ function showDocument(record) {
   const title = document.createElement("h2");
   title.textContent = record.title;
 
-  const body = document.createElement("div");
-  body.className = "document-body";
-  body.textContent = record.body;
-
-  article.append(back, id, title, body);
-
+  article.append(back, id, title);
   main.appendChild(article);
+  renderVisitedBar();
 
+  if (options.skipAutoReaction) {
+    return;
+  }
+
+  if (record.order === 10) {
+    triggerHappyEnd();
+    return;
+  }
+
+  const alreadyVisited = state.visitedOrders.includes(record.order);
+  if (!alreadyVisited) {
+    state.visitedOrders.push(record.order);
+    saveState();
+    const line = recordLines[record.order];
+    if (line) {
+      appendMessage("npc", line);
+      renderChat();
+    }
+  }
 }
 
 form.addEventListener("submit", event => {
-
   event.preventDefault();
-
   const term = input.value.trim();
 
   if (!term) {
-
-    showMessage(
-      "資料を検索",
-      "検索キーワードを入力してください。"
-    );
-
+    showMessage("資料を検索", "検索キーワードを入力してください。");
     return;
+  }
 
+  if (term.includes("お菊") || term.includes("菊")) {
+    triggerHappyEnd();
+    return;
   }
 
   const matches = records.filter(record =>
@@ -460,47 +754,59 @@ form.addEventListener("submit", event => {
   );
 
   if (matches.length > 0) {
-
     showResults(matches);
-
   } else {
-
     showMessage(
       "該当する資料はありません",
       "別のキーワードを入力してください。"
     );
-
   }
-
 });
 
-const chatToggle = document.getElementById("chatToggle");
-const chatPanel = document.getElementById("chatPanel");
+chatForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const text = chatInput.value.trim();
+  if (!text) {
+    return;
+  }
+
+  appendMessage("user", text);
+  chatInput.value = "";
+
+  if (text.includes("お菊") || text.includes("菊")) {
+    triggerHappyEnd();
+    return;
+  }
+
+  if (text.includes("足りない")) {
+    if (hasAllNineVisited()) {
+      state.ending = "bad";
+      saveState();
+      appendMessage("npc", badEndLine);
+    } else {
+      appendMessage("npc", "まだ全部は確認できていないようですよ。");
+    }
+    return;
+  }
+
+  appendMessage("npc", "……そちらの記録は、まだ照合できていません。");
+});
 
 function setChatOpen(open) {
-
   chatPanel.classList.toggle("hidden", !open);
-
-  chatToggle.setAttribute(
-    "aria-expanded",
-    String(open)
-  );
-
+  chatToggle.setAttribute("aria-expanded", String(open));
 }
 
 chatToggle.addEventListener("click", () => {
-
   setChatOpen(chatPanel.classList.contains("hidden"));
-
 });
 
-document.getElementById("chatClose")
-  .addEventListener("click", () => {
+document.getElementById("chatClose").addEventListener("click", () => {
+  setChatOpen(false);
+});
 
-    setChatOpen(false);
-
-  });
-
+renderChat();
+renderVisitedBar();
 </script>
 </body>
 </html>
