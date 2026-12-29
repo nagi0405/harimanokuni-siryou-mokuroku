@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>エンド1</title>
-
 <style>
 :root {
   --bg: #82949A;
@@ -20,8 +19,7 @@ body {
   min-height: 100vh;
   background: var(--bg);
   color: var(--fg);
-  font-family: "Yu Gothic", "Hiragino Kaku Gothic ProN",
-               Meiryo, sans-serif;
+  font-family: "Yu Gothic", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -31,10 +29,13 @@ body {
 main {
   width: min(680px, 100%);
   text-align: center;
+  padding: 52px 30px 46px;
+  border: 1px solid var(--fg);
+  animation: appear 1.4s ease both;
 }
 
 h1 {
-  margin: 0 0 28px;
+  margin: 0 0 34px;
   font-size: clamp(48px, 10vw, 84px);
   font-weight: 700;
   letter-spacing: .16em;
@@ -64,20 +65,45 @@ button {
   font: inherit;
   font-size: 14px;
   letter-spacing: .1em;
+  transition: opacity .2s ease, transform .2s ease;
 }
 
 button:hover {
-  opacity: .88;
+  opacity: .82;
+  transform: translateY(-2px);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 5px;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main {
+    animation: none;
+  }
+  button {
+    transition: none;
+  }
 }
 </style>
 </head>
-
 <body>
-
 <main>
   <h1>エンド1</h1>
   <p>10枚あるはずなのに、あと1枚足りないまま記録は閉ざされました。</p>
-  <p class="hint">手がかり：依頼者の話によると「資料10」があるらしい。依頼者の彼女は一体……？</p>
+  <p class="hint">手がかり：依頼者の話によると「10枚目」があるらしい。最後の一枚を探し続ける彼女は、一体何者なのだろうか……？</p>
   <button id="retryButton" type="button">もう一度</button>
 </main>
 
