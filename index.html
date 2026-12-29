@@ -293,6 +293,41 @@ main {
   max-width: 92%;
 }
 
+.chat-message.typing {
+  align-self: flex-start;
+  background: var(--bg);
+  color: var(--fg);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 14px;
+}
+
+.typing-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--fg);
+  animation: typingPulse 1.2s infinite ease-in-out;
+}
+
+.typing-dot:nth-child(2) {
+  animation-delay: .2s;
+}
+
+.typing-dot:nth-child(3) {
+  animation-delay: .4s;
+}
+
+@keyframes typingPulse {
+  0%, 80%, 100% {
+    opacity: .25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
 .chat-form {
   display: flex;
   gap: 8px;
@@ -514,6 +549,10 @@ const chatForm = document.getElementById("chatForm");
 const chatInput = document.getElementById("chatInput");
 const chatCount = document.getElementById("chatCount");
 
+let isTyping = false;
+let typingTimer = null;
+let redirectTimer = null;
+
 function loadState() {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY);
@@ -581,6 +620,24 @@ function appendMessage(sender, text) {
   renderChat();
 }
 
+function npcReply(text, afterDone) {
+  if (typingTimer) {
+    clearTimeout(typingTimer);
+  }
+  isTyping = true;
+  renderChat();
+
+  const waitMs = Math.min(1800, Math.max(850, text.length * 22));
+  typingTimer = setTimeout(() => {
+    isTyping = false;
+    typingTimer = null;
+    appendMessage("npc", text);
+    if (typeof afterDone === "function") {
+      afterDone();
+    }
+  }, waitMs);
+}
+
 function renderChat() {
   chatLog.innerHTML = "";
   state.messages.forEach(msg => {
@@ -589,6 +646,15 @@ function renderChat() {
     div.textContent = msg.text;
     chatLog.appendChild(div);
   });
+
+  if (isTyping) {
+    const typing = document.createElement("div");
+    typing.className = "chat-message typing";
+    typing.setAttribute("aria-label", "入力中");
+    typing.innerHTML = '<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
+    chatLog.appendChild(typing);
+  }
+
   chatLog.scrollTop = chatLog.scrollHeight;
 
   const uniqueCount = new Set(
@@ -690,6 +756,15 @@ function showResults(matches) {
   renderVisitedBar();
 }
 
+function scheduleEndingRedirect(url) {
+  if (redirectTimer) {
+    clearTimeout(redirectTimer);
+  }
+  redirectTimer = setTimeout(() => {
+    window.location.href = url;
+  }, 4200);
+}
+
 function triggerHappyEnd() {
   const tenthRecord = records.find(r => r.order === 10);
   if (!state.visitedOrders.includes(10)) {
@@ -699,10 +774,15 @@ function triggerHappyEnd() {
   state.ending = "happy";
   saveState();
 
-  if (!alreadyHappy) {
-    appendMessage("npc", happyEndLine);
-  }
   setChatOpen(true);
+
+  if (!alreadyHappy) {
+    npcReply(happyEndLine, () => {
+      scheduleEndingRedirect("happy-end.html");
+    });
+  } else {
+    scheduleEndingRedirect("happy-end.html");
+  }
 
   if (tenthRecord) {
     showDocument(tenthRecord, { skipAutoReaction: true });
@@ -752,10 +832,10 @@ function showDocument(record, options = {}) {
   if (!alreadyVisited) {
     state.visitedOrders.push(record.order);
     saveState();
+    renderChat();
     const line = recordLines[record.order];
     if (line) {
-      appendMessage("npc", line);
-      renderChat();
+      npcReply(line);
     }
   }
 }
@@ -804,19 +884,20 @@ chatForm.addEventListener("submit", event => {
   }
 
   if (text.includes("足りない")) {
+    setChatOpen(true);
     if (hasAllNineVisited()) {
       state.ending = "bad";
       saveState();
-      appendMessage("npc", badEndLine);
-      setChatOpen(true);
+      npcReply(badEndLine, () => {
+        scheduleEndingRedirect("bad-end.html");
+      });
     } else {
-      appendMessage("npc", "まだ全部は確認できていないようですよ。");
-      setChatOpen(true);
+      npcReply("まだ全部は確認できていないようですよ。");
     }
     return;
   }
 
-  appendMessage("npc", "……そちらの記録は、まだ照合できていません。");
+  npcReply("……そちらの記録は、まだ照合できていません。");
 });
 
 function setChatOpen(open) {
