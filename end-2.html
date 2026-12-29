@@ -31,6 +31,9 @@ body {
 main {
   width: min(680px, 100%);
   text-align: center;
+  padding: 52px 30px 46px;
+  border: 1px solid var(--fg);
+  animation: appear 1.4s ease both;
 }
 
 h1 {
@@ -57,16 +60,42 @@ button {
   font: inherit;
   font-size: 14px;
   letter-spacing: .1em;
+  transition: opacity .2s ease, transform .2s ease;
 }
 
 button:hover {
   opacity: .88;
+  transform: translateY(-2px);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 5px;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main {
+    animation: none;
+  }
+  button {
+    transition: none;
+  }
 }
 </style>
 </head>
 
 <body>
-
 <main>
   <h1>エンド2</h1>
   <p>呼んではいけない名前に触れ、保管庫の扉は静かに閉じられました。</p>
