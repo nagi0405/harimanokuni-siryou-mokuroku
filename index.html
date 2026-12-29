@@ -727,7 +727,7 @@ function escapeHtml(value) {
 
 function renderVisitedBar() {
   const visibleRecords = records.filter(r =>
-    state.visitedOrders.includes(r.order)
+    r.order !== 10 && state.visitedOrders.includes(r.order)
   );
   if (visibleRecords.length === 0) {
     return;
@@ -784,6 +784,10 @@ function showResults(matches) {
       if (state.locked) {
         return;
       }
+      if (record.order === 10) {
+        triggerHappyEnd();
+        return;
+      }
       showDocument(record);
     });
     section.appendChild(button);
@@ -803,13 +807,14 @@ function scheduleEndingRedirect(url) {
 }
 
 function triggerHappyEnd() {
-  const tenthRecord = records.find(r => r.order === 10);
   if (!state.visitedOrders.includes(10)) {
     state.visitedOrders.push(10);
   }
   const alreadyHappy = state.ending === "happy";
   state.ending = "happy";
+  state.locked = true;
   saveState();
+  applyLock();
 
   setChatOpen(true);
 
@@ -820,13 +825,14 @@ function triggerHappyEnd() {
   } else {
     scheduleEndingRedirect("happy-end.html");
   }
-
-  if (tenthRecord) {
-    showDocument(tenthRecord, { skipAutoReaction: true });
-  }
 }
 
 function showDocument(record, options = {}) {
+  if (record.order === 10) {
+    triggerHappyEnd();
+    return;
+  }
+
   main.innerHTML = "";
 
   const article = document.createElement("article");
@@ -863,11 +869,6 @@ function showDocument(record, options = {}) {
     return;
   }
 
-  if (record.order === 10) {
-    triggerHappyEnd();
-    return;
-  }
-
   const alreadyVisited = state.visitedOrders.includes(record.order);
   if (!alreadyVisited) {
     state.visitedOrders.push(record.order);
@@ -893,6 +894,10 @@ form.addEventListener("submit", event => {
   }
 
   if (term.includes("お菊") || term.includes("菊")) {
+    const tenthRecord = records.find(r => r.order === 10);
+    if (tenthRecord) {
+      showResults([tenthRecord]);
+    }
     triggerHappyEnd();
     return;
   }
@@ -925,6 +930,10 @@ chatForm.addEventListener("submit", event => {
   chatInput.value = "";
 
   if (text.includes("お菊") || text.includes("菊")) {
+    const tenthRecord = records.find(r => r.order === 10);
+    if (tenthRecord) {
+      showResults([tenthRecord]);
+    }
     triggerHappyEnd();
     return;
   }
